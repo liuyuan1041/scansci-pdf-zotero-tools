@@ -1,0 +1,20 @@
+{
+  "_comment": "scansci-pdf 配置文件模板。复制到 ~/.scansci-pdf/config.json 并填入真实值。",
+  "email": "your-email@example.com",
+  "output_dir": "C:\\Users\\<USER>\\.scansci-pdf\\papers",
+  "cache_dir": "C:\\Users\\<USER>\\.scansci-pdf\\cache",
+  "network_proxy": "http://127.0.0.1:7890",
+  "scihub_enabled": true,
+  "use_tor_for_scihub": false,
+  "instsci_enabled": false,
+  "instsci_school": "",
+  "elsevier_api_key": "",
+  "zotero_api_key": "<YOUR_ZOTERO_API_KEY>",
+  "zotero_library_id": "<YOUR_ZOTERO_USER_ID>",
+  "zotero_library_type": "user",
+  "connect_timeout": 15,
+  "read_timeout": 30,
+  "parallel_sources": true,
+  "auto_rename": true,
+  "min_pdf_size_bytes": 10000
+}
