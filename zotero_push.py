@@ -191,11 +191,35 @@ def list_collections(session, base_url):
         print(f"  {col['key']:10s}  ({d.get('items', 0):3d} items)  {d['name']}")
 
 
+def _create_collection(session, base_url, name: str) -> str | None:
+    """Create a Zotero collection and return its key."""
+    try:
+        r = session.post(
+            f"{base_url}/collections",
+            headers={"Content-Type": "application/json"},
+            json=[{"name": name}],
+            timeout=15,
+        )
+        if r.status_code == 200:
+            result = r.json()
+            for v in result.get("successful", {}).values():
+                return v["key"]
+        # Check if it already exists
+        r2 = session.get(f"{base_url}/collections?limit=100", timeout=15)
+        for col in r2.json():
+            if col["data"]["name"] == name:
+                return col["key"]
+    except Exception as e:
+        print(f"[WARN] Collection creation failed: {e}")
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="scansci-pdf -> Zotero push v3")
     parser.add_argument("doi", nargs="?", help="Paper DOI")
     parser.add_argument("--pdf", help="PDF path")
     parser.add_argument("--collection", help="Target collection key")
+    parser.add_argument("--create-collection", help="Create a new collection by name and use it")
     parser.add_argument("--list-collections", action="store_true")
     parser.add_argument("--no-metadata", action="store_true")
     args = parser.parse_args()
@@ -217,6 +241,13 @@ def main():
     doi = args.doi.strip()
     print(f"DOI: {doi}")
 
+    # Handle --create-collection
+    collection_key = args.collection
+    if args.create_collection and not collection_key:
+        collection_key = _create_collection(session, base_url, args.create_collection)
+        if collection_key:
+            print(f"[OK] Collection: {args.create_collection} ({collection_key})")
+
     pdf_path = find_pdf(doi, args.pdf)
     if not pdf_path:
         die("No PDF found. Use --pdf to specify.")
@@ -228,7 +259,7 @@ def main():
         metadata = fetch_metadata(doi)
         print("OK" if metadata else "not found")
 
-    item_key = push(session, base_url, doi, pdf_path, metadata, args.collection)
+    item_key = push(session, base_url, doi, pdf_path, metadata, collection_key)
 
     print(f"\n[OK] Done! Key: {item_key}")
     print(f"     Open Zotero and click Sync to see the item.")
