@@ -1,28 +1,61 @@
-# scansci-pdf → Zotero 工具集
+# Research Pipeline
 
-一键下载论文 + 推送 Zotero + 调研报告联动的完整工作流。
+**调研 → 搜索 → 整理 → 下载 → 入库** 完整学术论文管线。
+
+从技术调研到 Zotero 文献库，一条命令走通。
+
+## 快速开始
+
+```bash
+# 方式一：单篇论文下载 + 入库
+scansci-pdf get 10.1038/nature12373
+python zotero_push.py 10.1038/nature12373
+
+# 方式二：调研报告 → 全自动下载
+python batch_download_survey.py report.md
+
+# 方式三：AI 技能联动（推荐）
+# 在 Reasonix 中运行 /research-survey 云掩膜填充方法
+# 报告生成后自动执行下载入库
+```
+
+## 管线组成
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                       Research Pipeline                           │
+│                                                                   │
+│   research-survey           scansci-pdf          Zotero           │
+│   ┌──────────────┐       ┌──────────────┐    ┌──────────────┐    │
+│   │ 搜索         │       │ OpenAlex OA  │    │ 条目 + PDF   │    │
+│   │ 分类         │  DOI  │ Sci-Hub      │───▶│ storage/<k>/ │    │
+│   │ 整理         │──────▶│ Unpaywall    │    │ 集合归类     │    │
+│   │ 生成报告     │       │ Publisher    │    │ 本地不占配额 │    │
+│   └──────────────┘       └──────────────┘    └──────────────┘    │
+│                                                                   │
+│   搜索 → 整理 → 下载 → 存储，一条命令走通                            │
+└──────────────────────────────────────────────────────────────────┘
+```
 
 ## 工具
 
-### 1. zotero_push.py — 单篇推送
+### zotero_push.py
+
+单篇论文推送到 Zotero，PDF 存入 `storage/<key>/`（imported_file 模式）。
 
 ```bash
 python zotero_push.py 10.1038/nature12373
-python zotero_push.py 10.xxxx/xxxxx --pdf <path>
 python zotero_push.py 10.xxxx/xxxxx --create-collection "云掩膜填充"
 python zotero_push.py --list-collections
 ```
 
-### 2. batch_download_survey.py — 批量下载（调研联动）
+### batch_download_survey.py
+
+从调研报告中提取所有 DOI，批量下载并入库。
 
 ```bash
-# 从调研报告中提取 DOI，批量下载 + 入 Zotero
 python batch_download_survey.py report.md
-
-# 预览模式
 python batch_download_survey.py report.md --dry-run
-
-# 限制数量
 python batch_download_survey.py report.md --limit 5
 ```
 
@@ -30,95 +63,42 @@ python batch_download_survey.py report.md --limit 5
 
 ### research-survey
 
-调研技能已接入下载管线。做完技术调研后自动执行第 6 步：
+AI 调研技能已接入下载管线。详见 `skills/research-survey-step6.md`。
 
 ```
-调研报告 → 提取 DOI → scansci-pdf 下载 → Zotero 入库 → 更新报告 §7
+/research-survey 云掩膜填充方法
+  → 搜索 4 渠道 × N 查询词
+  → 分类、去重、分析
+  → 生成结构化报告（7 章）
+  → 提取 DOI → 批量下载 → Zotero 入库
 ```
-
-技能文件位置：`~/.agents/skills/research-survey/SKILL.md`
-
-联动方式：
-1. 技能执行第 5 步（生成报告）后自动触发第 6 步
-2. 也可手动运行 `batch_download_survey.py report.md`
-3. 论文归入与调研主题同名的 Zotero 集合
-
-参见 `skills/research-survey-step6.md` — 第 6 步完整规范。
 
 ## 环境搭建
 
-### 前置条件
-
 ```bash
-# 1. 安装 scansci-pdf
+# 1. 安装
 conda create -n markitdown python=3.12
 conda activate markitdown
 pip install scansci-pdf requests
 
 # 2. 打补丁（详见 patches/）
-#    - pdf_utils.md: 追加 is_suspicious_pdf / suspicious_pdf
-#    - zotero.md: 修复 API 格式 / key 提取 / linkMode
-#    - embedded_tor.md: 手动下载 Tor 15.0.16
+#    pdf_utils.md / zotero.md / embedded_tor.md
 
 # 3. 配置 Zotero API
-#    访问 https://www.zotero.org/settings/keys 创建密钥
-#    填入 ~/.scansci-pdf/config.json:
-#    {
-#      "zotero_api_key": "<KEY>",
-#      "zotero_library_id": "<USER_ID>",
-#      "zotero_library_type": "user",
-#      "network_proxy": "http://127.0.0.1:7890",
-#      "use_tor_for_scihub": false
-#    }
+#    https://www.zotero.org/settings/keys
+#    填入 ~/.scansci-pdf/config.json
 
-# 4. Zotero 同步设置
-#    首选项 → 同步 → 取消勾选「同步附件文件」
-#    （PDF 只存本地 storage/<key>/，不占 300MB 云配额）
+# 4. Zotero 首选项 → 同步 → 关闭文件同步（不占云配额）
 ```
 
-### 运行环境
+详见 `memory/setup-notes.md`。
 
-| 组件 | 位置 |
-|------|------|
-| Python | `D:/Miniconda3/envs/markitdown/python.exe` |
-| scansci-pdf | conda env `markitdown` |
-| zotero_push.py | 本仓库 |
-| batch_download_survey.py | 本仓库 |
-| Zotero 数据 | `D:/Zoterodata/` |
-| scansci-pdf 输出 | `~/.scansci-pdf/papers/` |
-
-## 完整工作流
+## 目录
 
 ```
-┌─────────────────────────────────────────────────────┐
-│  调研流程                                              │
-│  research-survey → 报告.md (含 DOI 列表)               │
-└────────────────────────┬────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────┐
-│  batch_download_survey.py report.md                  │
-│  ├── 提取所有 DOI / arXiv                             │
-│  ├── scansci-pdf get <DOI>  (逐篇下载)               │
-│  ├── zotero_push.py --create-collection             │
-│  └── zotero_push.py <DOI> --collection <key>        │
-└────────────────────────┬────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────┐
-│  Zotero                                               │
-│  PDF 在 D:/Zoterodata/storage/<key>/                 │
-│  条目归入调研主题集合                                    │
-│  点击 Sync 即可浏览                                    │
-└─────────────────────────────────────────────────────┘
-```
-
-## 目录结构
-
-```
-scansci-pdf-zotero-tools/
+research-pipeline/
 ├── README.md
-├── zotero_push.py                # 单篇推送工具
+├── zotero_push.py                # 单篇推送
 ├── batch_download_survey.py      # 批量下载（调研联动）
 ├── patches/                      # scansci-pdf 补丁
 │   ├── pdf_utils.md
@@ -127,14 +107,16 @@ scansci-pdf-zotero-tools/
 ├── config/
 │   └── scansci-pdf-config.template.json
 ├── skills/
-│   └── research-survey-step6.md  # 调研技能第 6 步规范
+│   └── research-survey-step6.md  # 调研第 6 步规范
 └── memory/
-    └── setup-notes.md            # 完整搭建笔记
+    └── setup-notes.md            # 搭建笔记
 ```
 
-## 已知问题
+## 运行环境
 
-- scansci-pdf MCP 服务连接不稳定，CLI 正常
-- Sci-Hub 需 Tor（国内），torproject.org 需代理下载
-- Zotero 云存储 300MB 限额，关闭文件同步后不影响
-- conda run 不支持多行 inline Python（需写外部脚本）
+| 组件 | 位置 |
+|------|------|
+| Python | `D:/Miniconda3/envs/markitdown/python.exe` |
+| scansci-pdf | conda env `markitdown` |
+| Zotero 数据 | `D:/Zoterodata/` |
+| PDF 输出 | `D:/Zoterodata/storage/<key>/` |
